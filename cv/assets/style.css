@@ -46,8 +46,11 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-l
 .content{padding:38px clamp(24px,4.5vw,64px) 40px;max-width:1040px;width:100%}
 .contact ul{list-style:none;margin:0 0 10px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:8px 22px;
   background:var(--green-soft);border-radius:12px;font-size:.92rem;color:#30414e}
-.contact li{display:flex;align-items:center;gap:7px}
+.contact li{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .contact svg{color:var(--green);font-size:1.05rem}
+.wa{display:inline-flex;align-items:center;gap:5px;margin-left:2px;padding:6px 11px;min-height:36px;border-radius:999px;border:1px solid var(--green);background:#fff;color:var(--green-dark);font:600 .78rem var(--font);line-height:1;text-decoration:none}
+.wa svg{font-size:1.05rem}
+.wa:hover{background:var(--green);color:#fff}
 .sec{padding-top:26px;scroll-margin-top:16px}
 .sec h2{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding-bottom:10px;border-bottom:3px solid var(--green);
   font-size:1.12rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#3b4248;line-height:1.25}
@@ -124,6 +127,7 @@ a.url{word-break:break-all}
   .tagline{margin:4px 0 0;max-width:none;font-size:10pt}
   .content{padding:10px 0 0;max-width:none}
   .contact ul{padding:8px 12px;gap:4px 16px;font-size:8.8pt;flex-direction:row}
+  .wa{display:none!important}
   .sec{padding-top:9px}
   .sec h2{font-size:10.5pt;margin-bottom:7px;padding-bottom:5px;border-bottom-width:2px;break-after:avoid;page-break-after:avoid}
   .ic{width:26px;height:26px;box-shadow:none}.ic svg{font-size:14px}
