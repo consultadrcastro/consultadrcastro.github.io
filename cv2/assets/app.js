@@ -26,7 +26,7 @@
   window.addEventListener('resize',onScroll);
   links.forEach(function(a){a.addEventListener('click',function(){lock=Date.now()+900;setActive(a.getAttribute('href').slice(1));});});
   onScroll();
-  document.querySelectorAll('.fold-btn').forEach(function(btn){
+  document.querySelectorAll('.fold-btn, .works-toggle').forEach(function(btn){
     btn.addEventListener('click',function(){
       var panel=document.getElementById(btn.getAttribute('aria-controls'));
       var open=btn.getAttribute('aria-expanded')==='true';

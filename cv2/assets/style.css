@@ -71,6 +71,10 @@ ol.items li::marker{font-weight:700;color:var(--purple)}
 .fold-btn[aria-expanded="true"]::after{content:"\2013"}
 .fold-btn:hover{color:var(--green-dark)}
 .fold-panel{margin-top:8px}
+.works-toggle{margin:8px 0 0;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid #cfc6d8;background:#fff;color:var(--green-dark);font:600 .9rem var(--font);line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.works-toggle::after{content:"▾";font-size:1rem;line-height:1}
+.works-toggle[aria-expanded="true"]::after{content:"▴"}
+.works-toggle:hover{border-color:var(--purple);color:var(--purple)}
 .more-btn{margin-top:8px;display:inline-flex;align-items:center;font:600 .85rem var(--font);color:var(--green-dark);background:#fff;border:1px solid #cfc6d8;border-radius:999px;padding:6px 12px;cursor:pointer}
 .more-btn:hover{border-color:var(--purple);color:var(--purple)}
 .more-list{margin-top:12px;padding:12px 14px 4px;background:var(--green-soft);border-radius:12px;border-left:3px solid var(--purple)}
@@ -138,7 +142,7 @@ a.url{word-break:break-all}
   .grid2 .sec{break-inside:avoid;page-break-inside:avoid;display:block}
   .grid2 .sec:first-child{padding-top:10px}
   a{color:var(--green-dark);text-decoration:none}
-  .more-btn{display:none!important}
+  .more-btn,.works-toggle{display:none!important}
   .more-list[hidden],.fold-panel[hidden]{display:block!important}
   .fold-btn{pointer-events:none}
   .fold-btn::after{content:none}
