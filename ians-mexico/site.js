@@ -14,6 +14,12 @@
       url.searchParams.set("lang", lang);
       history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch (e) {}
+    document.querySelectorAll("img").forEach(function (img) {
+      var fig = img.closest("figure");
+      var cap = fig ? fig.querySelector('.lt[data-l="' + lang + '"]') : null;
+      if (!cap && img.closest(".hero-media")) cap = document.querySelector('#contenido .vh .lt[data-l="' + lang + '"]');
+      if (cap) img.alt = cap.textContent;
+    });
     if (pack.titles[lang]) document.title = pack.titles[lang];
     var desc = document.querySelector('meta[name="description"]');
     if (desc && pack.summaries[lang]) desc.setAttribute("content", pack.summaries[lang]);

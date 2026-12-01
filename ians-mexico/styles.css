@@ -413,6 +413,7 @@ p { margin: 0 0 12px; }
   background: #fff;
 }
 .frame.wide img { aspect-ratio: 21 / 9; }
+.card .frame + .frame { margin-top: 8px; }
 .frame figcaption { font-size: 0.86rem; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 .byline { display: block; margin-top: 3px; font-size: 0.75rem; }
 .byline a { color: inherit; }
