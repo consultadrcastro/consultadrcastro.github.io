@@ -34,6 +34,10 @@ button:disabled{opacity:.6}
 <input id="fecha" name="fecha" type="date" required>
 <label for="correo">Correo electrónico</label>
 <input id="correo" name="correo" type="email" autocomplete="email" required>
+<label for="celular">Celular</label>
+<input id="celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" required>
+<label for="folio">Número de folio</label>
+<input id="folio" name="folio" required>
 <button id="b" type="submit">Enviar</button>
 <p class="err" id="e" role="alert" hidden></p>
 </form>
@@ -42,12 +46,14 @@ button:disabled{opacity:.6}
 const f=document.getElementById('f'),b=document.getElementById('b'),e=document.getElementById('e');
 f.addEventListener('submit',async ev=>{
  ev.preventDefault();e.hidden=true;
- if(!f.checkValidity()){e.textContent='Por favor llena los tres campos correctamente.';e.hidden=false;return;}
+ if(!f.checkValidity()){e.textContent='Por favor llena todos los campos correctamente.';e.hidden=false;return;}
  const [y,m,d]=f.fecha.value.split('-');
  const p=new URLSearchParams();
  p.append('entry.872858877',f.nombre.value.trim());
  p.append('entry.1311025200_year',y);p.append('entry.1311025200_month',String(+m));p.append('entry.1311025200_day',String(+d));
  p.append('entry.523310013',f.correo.value.trim());
+ p.append('entry.1542242966',f.celular.value.trim());
+ p.append('entry.2120441597',f.folio.value.trim());
  b.disabled=true;b.textContent='Enviando…';
  try{
   await fetch('https://docs.google.com/forms/d/e/1FAIpQLSfRo_RIUfl-G-KB1IQEIO3N1gmqNU1gmujjYTaaV0q0hntaQQ/formResponse',{method:'POST',mode:'no-cors',body:p});
