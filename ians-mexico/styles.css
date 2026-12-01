@@ -704,3 +704,52 @@ ul.roles li::before {
   .hero { min-height: 0; }
   body { background: #fff; color: #000; }
 }
+
+/* Escala prevista del August Meeting */
+.scale {
+  margin: 14px 0 16px;
+  padding: 16px 14px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  text-align: center;
+}
+.scale-note {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stats.stats-big { margin: 0 0 10px; gap: 12px; }
+.stats-big li {
+  padding: 16px 8px 14px;
+  border-top-width: 6px;
+  background: var(--green-soft);
+}
+.stats-big b {
+  font-size: clamp(2rem, 6.5vw, 3.1rem);
+  line-height: 1;
+  color: var(--rosa-btn);
+}
+.stats-big li:nth-child(2) b { color: var(--marigold); }
+.stats-big li:nth-child(3) b { color: var(--talavera); }
+.stats-big .stat-label { margin-top: 6px; font-size: 1rem; font-weight: 600; color: var(--ink); }
+.scale-ctx { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.quote-ex {
+  display: block;
+  margin: 8px 0 2px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--marigold);
+  border-radius: 8px;
+  background: var(--marigold-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .stats.stats-big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stats-big li { display: block; text-align: center; padding: 12px 4px 10px; }
+  .stats-big b { font-size: clamp(1.6rem, 8vw, 2.2rem); }
+  .stats-big .stat-label { text-align: center; margin-top: 4px; font-size: 0.85rem; }
+}
