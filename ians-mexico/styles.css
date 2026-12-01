@@ -412,6 +412,7 @@ p { margin: 0 0 12px; }
   max-height: 260px;
   background: #fff;
 }
+.frame.wide img { aspect-ratio: 21 / 9; }
 .frame figcaption { font-size: 0.86rem; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 .byline { display: block; margin-top: 3px; font-size: 0.75rem; }
 .byline a { color: inherit; }
@@ -591,7 +592,7 @@ ul.roles li::before {
 }
 
 @media (min-width: 700px) {
-  .grid.two, .grid.three { grid-template-columns: 1fr 1fr; }
+  .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr 1fr; }
   .hero { min-height: 420px; }
   .hero-media, .hero-media img { min-height: 420px; }
   .sec { padding: 26px 22px; }
@@ -669,7 +670,7 @@ ul.roles li::before {
   .hero, .hero-media, .hero-media img { min-height: 220px; }
   .hero-copy { padding: 16px; }
   .hero h1 { font-size: 1.7rem; }
-  .grid.two, .grid.three { grid-template-columns: 1fr; }
+  .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; }
 }
 
 @media (horizontal-viewport-segments: 2) {
