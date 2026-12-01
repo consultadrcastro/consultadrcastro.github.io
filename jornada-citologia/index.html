@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jornada de Citología Clínica del Issste San Fernando</title>
+<style>
+:root{--verde:#195351;--menta:#50B596;--menta-claro:#D2ECE2;--crema:#EDE9B6;}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--crema);color:var(--verde);display:flex;justify-content:center;padding:24px 16px}
+.card{background:#fffdf3;max-width:460px;width:100%;border-radius:20px;padding:28px 22px;box-shadow:0 6px 24px rgba(25,83,81,.12)}
+.logo{display:block;width:88px;margin:0 auto 14px}
+h1{font-size:1.4rem;text-align:center;margin:0 0 4px;line-height:1.25}
+.sub{text-align:center;margin:0 0 22px;color:var(--menta);font-weight:600}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input{width:100%;font-size:16px;padding:12px 14px;border:2px solid var(--menta-claro);border-radius:12px;background:#fff;color:var(--verde)}
+input:focus{outline:none;border-color:var(--menta);box-shadow:0 0 0 3px rgba(80,181,150,.25)}
+button{margin-top:24px;width:100%;font-size:17px;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--verde);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{background:var(--menta-claro);border-radius:14px;padding:20px;text-align:center;font-size:1.05rem;line-height:1.45}
+.err{color:#a33;margin-top:12px;text-align:center}
+</style>
+</head>
+<body>
+<main class="card">
+<img class="logo" src="logo_acs.svg" alt="Logo Dr. Agustín Castro Segovia">
+<h1>Jornada de Citología Clínica del Issste San Fernando</h1>
+<p class="sub">Registro de participantes</p>
+<form id="f" novalidate>
+<label for="nombre">Nombre completo</label>
+<input id="nombre" name="nombre" autocomplete="name" required>
+<label for="fecha">Fecha de nacimiento</label>
+<input id="fecha" name="fecha" type="date" required>
+<label for="correo">Correo electrónico</label>
+<input id="correo" name="correo" type="email" autocomplete="email" required>
+<button id="b" type="submit">Enviar</button>
+<p class="err" id="e" role="alert" hidden></p>
+</form>
+</main>
+<script>
+const f=document.getElementById('f'),b=document.getElementById('b'),e=document.getElementById('e');
+f.addEventListener('submit',async ev=>{
+ ev.preventDefault();e.hidden=true;
+ if(!f.checkValidity()){e.textContent='Por favor llena los tres campos correctamente.';e.hidden=false;return;}
+ const [y,m,d]=f.fecha.value.split('-');
+ const p=new URLSearchParams();
+ p.append('entry.872858877',f.nombre.value.trim());
+ p.append('entry.1311025200_year',y);p.append('entry.1311025200_month',String(+m));p.append('entry.1311025200_day',String(+d));
+ p.append('entry.523310013',f.correo.value.trim());
+ b.disabled=true;b.textContent='Enviando…';
+ try{
+  await fetch('https://docs.google.com/forms/d/e/1FAIpQLSfRo_RIUfl-G-KB1IQEIO3N1gmqNU1gmujjYTaaV0q0hntaQQ/formResponse',{method:'POST',mode:'no-cors',body:p});
+  f.outerHTML='<div class="msg" role="status">¡Gracias por registrarte! El tiempo de entrega de los resultados puede variar entre dos y cuatro semanas.</div>';
+ }catch(_){e.textContent='No se pudo enviar. Revisa tu conexión e intenta de nuevo.';e.hidden=false;b.disabled=false;b.textContent='Enviar';}
+});
+</script>
+</body>
+</html>
