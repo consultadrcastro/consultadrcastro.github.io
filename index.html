@@ -5449,7 +5449,7 @@ function renderQuiz() {
       // pantallas de explicación con dibujo: frase en negritas y el resto en bloques cortos a dos columnas
       const m2 = String(tt).match(/^([^.!?]+[.!?])(\s+[\s\S]+)$/);
       if (m2) {
-        const partes = m2[2].trim().split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/).map(x => x.trim()).filter(Boolean);
+        const partes = m2[2].trim().replace(/([.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡(])/g, "$1\u0001").split("\u0001").map(x => x.trim()).filter(Boolean); // sin lookbehind: Safari anterior a 16.4 (iPhone 6s/7 con iOS 15) no puede leer el script entero si lo lleva
         th = '<strong class="ni-lead">' + escapeHtml(m2[1]) + '</strong><span class="ni-cols">' + partes.map(x => '<span class="ni-col">' + escapeHtml(x) + '</span>').join("") + '</span>';
       }
     }
