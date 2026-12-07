@@ -559,6 +559,10 @@ select.field { appearance: auto; background: #fff; }
 .numunit.telcc input.field { flex: 1 1 auto; }
 .datos-top{margin-bottom:8px}
 .curp-alts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.curp-estados{margin-top:18px}
+.curp-estados .curp-ayuda{margin:8px 0 0}
+.curp-opc{font-weight:400;color:var(--muted)}
+.curp-link{color:inherit;text-decoration:underline}
 .curp-alts .num-nose{margin-top:0}
 .booty-mask .booty-anim-c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .booty-mask.booty-anim-on .capa{visibility:hidden}
@@ -1431,11 +1435,11 @@ add({ id:"tiene_curp", mode:"primera", section:"Ficha básica", huli:"ficha",
   showIfFn: () => false /* va junto con telefono (CURP en la misma pantalla), a petición del Dr. Agus 20/11/2026 */ });
 add({ id:"curp", mode:"primera", section:"Ficha básica", huli:"ficha",
   type:"text", required:true, title:"CURP", placeholder:"18 caracteres",
-  showIf:{ id:"tiene_curp", in:["Sí"] }, showIfFn: () => false /* va junto con telefono */ });
+  showIf:{ id:"tiene_curp", in:["Sí"] }, showIfFn: () => false /* primera vez: va en la pantalla de dónde naciste y dónde vives; seguimiento: va junto con telefono (7/12/2026) */ });
 add({ id:"telefono", mode:"primera", also:"seguimiento", section:"Ficha básica", huli:"ficha",
   type:"telcc", required:true, withEmail:true, withCurp:true, withCivil:true, withFnac:true,
-  title:"Estado civil, teléfono, correo, CURP y fecha de nacimiento",
-  titleFn: () => state.mode === "seguimiento" ? "Datos del paciente" : "Estado civil, teléfono, correo, CURP y fecha de nacimiento",
+  title:"Estado civil, teléfono, correo y fecha de nacimiento",
+  titleFn: () => state.mode === "seguimiento" ? "Datos del paciente" : "Estado civil, teléfono, correo y fecha de nacimiento",
   telHint:"Elige la clave de tu país y escribe tu número de 10 dígitos." });
 add({ id:"peso", mode:"primera", also:"seguimiento", section:"Ficha básica", huli:"ficha",
   type:"text", required:true, title:"Peso", suffix:"kg",
@@ -4311,6 +4315,7 @@ function bootyMask(slot) {
   return box;
 }
 var SEQ = { fns: [], box: null };
+var SEQ_CURP_PINTA = null; // repinta «obligatoria / opcional» de la CURP al cambiar dónde naciste
 var USER_ACT = false;
 var OTHER_SEEN = {};
 function seqReset(box) { SEQ.fns = []; SEQ.box = box; }
@@ -5062,7 +5067,7 @@ function isAnswered(q) {
   if (q.withEmail && !EMAIL_RE.test(String(val("correo") || "").trim())) return false;
   if (q.type === "telcc" && state.mode === "seguimiento" && !nombreOk()) return false;
   if (q.type === "telcc" && !pesoTallaOk()) return false;
-  if (q.withCurp && !curpOk()) return false;
+  if (q.withCurp && !curpEnPantallaEstados() && !curpOk()) return false;
   if (q.withFnac && !fnacOk()) return false;
   if (q.withCivil && state.mode !== "seguimiento" && !civilOk()) return false;
   if (q.id === "fnac" && !fnacOk()) return false;
@@ -5078,6 +5083,7 @@ function isAnswered(q) {
       if (!e) return false;
       if (e === "Fuera de México" && !String(val(id + "_otro") || "").trim()) return false;
     }
+    if (!curpEstadosOk()) return false;
   }
   if (ot && v === ot && !(state.others[q.id] || "").trim()) return false;
   if (q.dur && !isPndToken(v) && !(q.noRecuerdo && v === (q.nrLabel || NR)) && !durCodecOf(q).done(v)) return false;
@@ -5288,11 +5294,28 @@ function renderFnacRow(box, navQ, opts) {
 
 function curpValido(s) {
   const c = String(s || "").toUpperCase().trim();
-  return /^[A-ZÑ]{4}\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[HM][A-Z]{5}[A-Z0-9]\d$/.test(c);
+  return /^[A-ZÑ]{4}\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[HMX][A-Z]{5}[A-Z0-9]\d$/.test(c);
 }
 function curpOk() {
   const c = String(val("curp") || "").trim();
   return val("tiene_curp") === "No tengo CURP" || c === "No lo sabe" || curpValido(c);
+}
+/* CURP en la pantalla «¿Dónde naciste y dónde vives?» (primera vez, Dr. Agus 7/12/2026):
+   naciste en México (CDMX u otro estado) = obligatoria; naciste fuera de México = opcional.
+   Seguimiento no tiene esa pantalla: ahí la CURP sigue en «Datos del paciente», como antes. */
+function curpEnPantallaEstados() { return state.mode !== "seguimiento"; }
+function curpOpcional() { return String(val("estado_nac") || "") === "Fuera de México"; }
+function curpEstadosOk() {
+  if (!curpEnPantallaEstados()) return true;
+  const c = String(val("curp") || "").trim();
+  if (!c) return curpOpcional();
+  return curpValido(c);
+}
+function curpErrorTxt(c) {
+  if (!c) return "";
+  if (c.length < 18) return "La CURP tiene 18 caracteres; llevas " + c.length + ".";
+  if (!curpValido(c)) return "Revisa tu CURP: no tiene el formato correcto. Ejemplo: GOMC900515HDFRRR08.";
+  return "";
 }
 function nombreOk() {
   return !!(String(val("nombre") || "").trim() && String(val("apellido1") || "").trim());
@@ -5323,7 +5346,7 @@ function canProceed(q) {
   if (q.type === "email" && val(q.id) !== PND && !EMAIL_RE.test(String(val(q.id) || "").trim())) return false;
   // Teléfono y correo juntos (20/11/2026): el correo es opcional, pero si lo escriben debe ser válido
   if (q.withEmail) { const c = String(val("correo") || "").trim(); if (!EMAIL_RE.test(c)) return false; } // correo obligatorio (Dr. Agus 20/11/2026)
-  if (q.withCurp && !curpOk()) return false;
+  if (q.withCurp && !curpEnPantallaEstados() && !curpOk()) return false;
   if (q.withFnac && !fnacOk()) return false;
   if (q.withCivil && state.mode !== "seguimiento" && !civilOk()) return false;
   if (q.type === "telcc" && state.mode === "seguimiento" && !nombreOk()) return false;
@@ -5716,11 +5739,52 @@ function renderInput(q) {
       ot.placeholder = lblOtro; ot.value = String(val(id + "_otro") || "");
       const showOt = () => { ot.style.display = sel.value === "Fuera de México" ? "" : "none"; };
       showOt();
-      sel.addEventListener("change", () => { state.answers[id] = sel.value; showOt(); updateNav(q); pintaMapa(); });
+      sel.addEventListener("change", () => { state.answers[id] = sel.value; showOt(); updateNav(q); pintaMapa(); if (SEQ_CURP_PINTA) SEQ_CURP_PINTA(); });
       ot.addEventListener("input", () => { state.answers[id + "_otro"] = ot.value; updateNav(q); });
       box.appendChild(sel); box.appendChild(ot);
     });
     box0.appendChild(mapa); box0.appendChild(leg);
+    if (curpEnPantallaEstados()) {
+      const pc = el("div", { className:"seq-part curp-estados" }); box0.appendChild(pc);
+      // aparece cuando ya contestaron dónde nacieron y dónde viven (incluido el país, si es fuera de México)
+      const lugaresOk = () => ["estado_nac", "estado_res"].every(id => {
+        const e = String(val(id) || "");
+        return !!e && !(e === "Fuera de México" && !String(val(id + "_otro") || "").trim());
+      });
+      partes.push({ node:pc, cond: lugaresOk, done: () => true, dir:"down" });
+      const lc = el("label", { className:"pair-lbl" }); lc.htmlFor = "inp-curp";
+      const req = el("span", { className:"req" }); req.textContent = " *";
+      const opc = el("span", { className:"curp-opc" }); opc.textContent = " (opcional)";
+      lc.appendChild(document.createTextNode("CURP")); lc.appendChild(req); lc.appendChild(opc);
+      const ci = el("input", { className:"field", type:"text", id:"inp-curp" });
+      ci.maxLength = 18; ci.autocomplete = "off"; ci.autocapitalize = "characters"; ci.spellcheck = false;
+      ci.setAttribute("autocorrect", "off");
+      ci.placeholder = "18 caracteres"; ci.style.textTransform = "uppercase";
+      const cv = String(val("curp") || "");
+      ci.value = (cv === "No lo sabe") ? "" : cv.toUpperCase();
+      const ayuda = el("p", { className:"q-hint curp-ayuda" });
+      ayuda.appendChild(document.createTextNode("Son 18 caracteres. Por ejemplo: GOMC900515HDFRRR08. Si no la tienes a la mano, consúltala en "));
+      const a = el("a", { className:"curp-link" }); a.href = "https://www.gob.mx/curp/"; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = "gob.mx/curp"; ayuda.appendChild(a); ayuda.appendChild(document.createTextNode("."));
+      const cerr = el("p", { className:"q-hint pair-err" }); cerr.setAttribute("aria-live", "polite");
+      const pintaCurp = () => {
+        const op = curpOpcional();
+        req.hidden = op; opc.hidden = !op;
+        const c = String(val("curp") || "").trim();
+        cerr.textContent = (c === "No lo sabe") ? "" : curpErrorTxt(c);
+      };
+      ci.addEventListener("input", () => {
+        const v = ci.value.toUpperCase().replace(/[^A-Z0-9Ñ]/g, "").slice(0, 18);
+        if (v !== ci.value) ci.value = v;
+        if (v) { state.answers.curp = v; state.answers.tiene_curp = "Sí"; }
+        else { delete state.answers.curp; if (val("tiene_curp") === "Sí" || val("tiene_curp") === "No tengo CURP") delete state.answers.tiene_curp; }
+        pintaCurp();
+        updateNav(q);
+      });
+      pc.appendChild(lc); pc.appendChild(ci); pc.appendChild(ayuda); pc.appendChild(cerr);
+      SEQ_CURP_PINTA = pintaCurp;
+      pintaCurp();
+    }
     seqParts(partes);
     pintaMapa();
   }
@@ -5897,7 +5961,7 @@ function renderInput(q) {
       em.addEventListener("input", syncE);
       box.appendChild(l2); box.appendChild(em); box.appendChild(err);
     }
-    if (q.withCurp) {
+    if (q.withCurp && !curpEnPantallaEstados()) {
       box = parte(curpOk);
       const l3 = el("label", { className:"pair-lbl" }); l3.textContent = "CURP"; l3.htmlFor = "inp-curp";
       cu = el("input", { className:"field", type:"text", id:"inp-curp" });
