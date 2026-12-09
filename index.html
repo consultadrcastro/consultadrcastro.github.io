@@ -359,6 +359,8 @@ input.pct-range.untouched::-moz-range-thumb { opacity: 0; }
 .eva-faces button.selected { opacity:1; transform: scale(1.12); background: var(--green-soft); }
 .eva-faces:not(.has-val) button { opacity:.9; }
 .scale-caption { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+.scale-caption.cap-stack{flex-direction:column;gap:2px}
+.scale-caption.cap-stack span:last-child{text-align:right}
 
 .field, .other-field {
   width: 100%;
@@ -2939,6 +2941,15 @@ add({ id:"anorreceptivo", mode:"primera", section:"Preguntas personalizadas", hu
   title:"¿Tienes sexo anal receptivo?",
   options:["No","Sí"],
   showIfFn: muestraSexualidadAnal });
+/* Rol en el sexo anal (Dr. Agus 8/12/2026): opcional, escala de porcentaje 0–100 en pasos de 10, solo si contestó «Sí» a sexo anal receptivo.
+   0% = solo insertivo («activo»); 100% = solo receptivo («pasivo»). Clave nueva: receptivo_pct. */
+add({ id:"receptivo_pct", mode:"primera", section:"Preguntas personalizadas", huli:"personalizadas",
+  type:"pct", required:false, orient:"h",
+  title:"En tus relaciones sexuales anales, ¿qué porcentaje es sexo receptivo (coloquialmente pasivo)? (opcional)",
+  left:"0% · Sexo insertivo únicamente (coloquialmente activo)", right:"100% · Sexo receptivo únicamente (coloquialmente pasivo)",
+  capStack:true,
+  showIf:{ id:"anorreceptivo", in:["Sí"] },
+  showIfFn: muestraSexualidadAnal });
 add({ id:"dispareunia", mode:"primera", section:"Preguntas personalizadas", huli:"personalizadas",
   type:"mc", required:true, chips:true, chipsRow2:[],
   bootySlot:"booty_sonriendo",
@@ -4387,8 +4398,10 @@ defChain("tenesmo_tiene", ["tenesmo"]);
 // Estilos pedidos explícitamente: toallitas + aseo bajan; el bloque de medicamentos entra de lado
 defChain("toallas", ["aseo_vigoroso","meds_topicos","meds_topicos_cual"], { aseo_vigoroso:"down", meds_topicos:"side", meds_topicos_cual:"side" });
 // Sexo anal: todas sus preguntas en una pantalla, bajando; Booty (futuro) cruza los brazos al aparecer la de dolor
-{ const SA = ["dispareunia","condon","condon_freq","lub_usa","lubricante","enema_usa","enema","fisting","doble_penetracion"];
+{ const SA = ["receptivo_pct","dispareunia","condon","condon_freq","lub_usa","lubricante","enema_usa","enema","fisting","doble_penetracion"];
   defChain("anorreceptivo", SA, ABAJO(SA));
+  // la nueva escala no debe cambiar la orientación alterna de las de porcentaje que ya existían (condon_freq seguía horizontal)
+  ["receptivo_pct","condon_freq"].forEach(id => { const qq = Q.find(x => x.id === id); if (qq) qq.orient = "h"; });
   const h = Q.find(q => q.id === "anorreceptivo");
   if (h) { h.chainBooty = null; h.chainHook = null; } }
 // IVSA + número de parejas en una pantalla, con el deslizamiento alternado estándar (Dr. Agus 20/11/2026)
@@ -4668,6 +4681,7 @@ const REQ_CAMBIADAS = [];
 Q.forEach(q => {
   if (q.required || q.type === "notice") return;
   if (q.id === "abuso_sexual") return; // P7, 27/11/2026: se puede saltar; el add() ya trae required:false y «Prefiero no responder»
+  if (q.id === "receptivo_pct") return; // opcional (Dr. Agus 8/12/2026)
   if (MERGED_INTO[q.id]) return;                                   // se exigen dentro de su pantalla compuesta
   if (q.showIfFn && /=>\s*false/.test(String(q.showIfFn))) return; // preguntas retiradas (nunca se muestran)
   q.required = true; REQ_CAMBIADAS.push(q.id);
@@ -6649,7 +6663,7 @@ function renderPct(box, q) {
     box.appendChild(wrap);
   } else {
     wrap.appendChild(lab); wrap.appendChild(sl); box.appendChild(wrap);
-    const cap = el("div", { className:"scale-caption" });
+    const cap = el("div", { className:"scale-caption" + (q.capStack ? " cap-stack" : "") });
     cap.innerHTML = `<span>${escapeHtml(q.left||"")}</span><span>${escapeHtml(q.right||"")}</span>`;
     box.appendChild(cap);
   }
@@ -7289,6 +7303,13 @@ function composeColonoDue0() {
   const falta = Math.ceil(intervalo - an);
   return "Última colonoscopia hace " + hace + ", normal: aún no le corresponde repetirla (" + riesgo + ", cada " + intervalo + " años; próxima en aprox. " + falta + (falta === 1 ? " año" : " años") + ")." + fx;
 }
+function composeRolSexual() {
+  if (ans("anorreceptivo") !== "Sí") return "";
+  const m = String(val("receptivo_pct") || "").trim().match(/^(\d{1,3})%$/);
+  if (!m) return "";
+  const r = Math.max(0, Math.min(100, parseInt(m[1], 10)));
+  return "receptivo " + r + "% / insertivo " + (100 - r) + "%";
+}
 function composeCondon() {
   if (declined("condon")) return "";
   const c = ans("condon");
@@ -7494,6 +7515,7 @@ function huliFields() {
   addF("Preguntas personalizadas", "Lubricante", composeLubricanteHuli(), declined("lubricante") || declined("lub_usa") ? "lubricante" : null);
   { const v = composeEnema(); if (v) addF("Preguntas personalizadas", "Enema", v); }
   addF("Preguntas personalizadas", "Anorreceptivo", ans("anorreceptivo"), "anorreceptivo");
+  { const v = composeRolSexual(); if (v) addF("Preguntas personalizadas", "Rol sexual anal", v); }
   addF("Preguntas personalizadas", "Dispareunia anal", ans("dispareunia"), "dispareunia");
   addF("Preguntas personalizadas", "Doxy PEP", composeDoxy() || ans("doxy_pep"), "doxy_pep");
   const abuso = composeAbusoSexual();
