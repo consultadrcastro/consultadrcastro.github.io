@@ -1348,15 +1348,20 @@ function add(q) { Q.push(q); return q; }
 
 
 // Opciones fijas (Dr. Agus 25/11/2026): si elige Médico se pregunta cuál; si elige Otro, también ("¿Cuál?").
+// «Dr. Arturo Martínez» (Dr. Agus 14/12/2026): botón propio, pero se guarda igual que Médico + nombre:
+// quien_refiere = "Médico", quien_refiere_medico = "Dr. Arturo Martínez". El estado refArturo solo marca el botón.
+var REF_ARTURO = "ref_arturo_martinez";
+function refArturoOn() { return !!state.refArturo && val("quien_refiere") === "Médico"; }
 add({ id:"quien_refiere", mode:"primera", section:"Ficha básica", huli:"personalizadas",
   type:"mc", required:true, other:true, otherLbl:"¿Cuál?", otherFocus:true,
   title:"¿Quién te refirió?",
-  options:["Médico","Google","Instagram","Facebook","Conocido"] });
+  options:["Médico",{ v:REF_ARTURO, label:"Dr. Arturo Martínez" },"Google","Instagram","Facebook","Conocido"] });
 add({ id:"quien_refiere_medico", mode:"primera", section:"Ficha básica", huli:"personalizadas",
   type:"text", required:true,
   title:"¿Qué médico?",
   placeholder:"Nombre del médico o de la médica",
-  showIf:{ id:"quien_refiere", in:["Médico"] } });
+  showIf:{ id:"quien_refiere", in:["Médico"] },
+  showIfFn: () => !refArturoOn() /* eligió «Dr. Arturo Martínez»: ya se sabe qué médico, no se pregunta */ });
 add({ id:"hobbies", mode:"primera", section:"Ficha básica", huli:"motivo",
   type:"textarea", required:true,
   title:"¿Qué te gusta hacer?",
@@ -4576,7 +4581,7 @@ function renderChain(box, h) {
     try {
       // quita respuestas de derivadas que ya no aplican
       h.chain.forEach(st => {
-        if (st !== h && !chainCond(st, h) && (val(st.id) != null || state.others[st.id])) { delete state.answers[st.id]; delete state.others[st.id]; drawStep(st, nodes[st.id].sub); }
+        if (st !== h && !chainCond(st, h) && !(st.id === "quien_refiere_medico" && refArturoOn()) && (val(st.id) != null || state.others[st.id])) { delete state.answers[st.id]; delete state.others[st.id]; drawStep(st, nodes[st.id].sub); }
       });
       const vis = chainVisible(h);
       let nuevo = null;
@@ -6458,6 +6463,7 @@ function renderChoices(box, q, multi) {
   const opts = q.options.map(optionValue);
   if (ot && !opts.includes(ot)) opts.push(ot);
   const current = multi ? asList(q.id) : (val(q.id) ? [val(q.id)] : []);
+  if (!multi && q.id === "quien_refiere" && refArturoOn()) current[0] = REF_ARTURO;
   if (!multi && q.id === "ca_colon_colono_res") {
     const r = val(q.id);
     if (r === "Lesión precancerosa" || r === "Cáncer") current[0] = "Anormal";
@@ -6548,6 +6554,16 @@ function toggleChoice0(q, opt, multi) {
     state.answers[q.id] = arr;
   } else {
     state.answers[q.id] = opt;
+  }
+  if (!multi && q.id === "quien_refiere") {
+    if (opt === REF_ARTURO) {
+      state.answers.quien_refiere = "Médico";
+      state.answers.quien_refiere_medico = "Dr. Arturo Martínez";
+      state.refArturo = true;
+    } else {
+      if (state.refArturo) delete state.answers.quien_refiere_medico;
+      state.refArturo = false;
+    }
   }
   if (q.id === "identidad") maybeMapGenero();
   if (q.id === "sexo_bio" && val("identidad") && !identidadCongruente(val("identidad"))) { delete state.answers.identidad; delete state.answers.genero; }
@@ -6824,6 +6840,7 @@ function startMode(mode) {
   state.i = 0;
   state.maxQid = null;
   state.answers = {};
+  state.refArturo = false;
   state.sangreG = null; state.sangreR = null;
   state.others = {};
   state.numQual = {};
@@ -7540,7 +7557,8 @@ function asRefiere(text) {
 const N7_TIENE = { pujar:"pujar_tiene", tenesmo:"tenesmo_tiene", sg_pujar:"sg_pujo_tenia", sg_tenesmo:"sg_tenesmo_tenia" };
 function quienRefiereNota() {
   const v = val("quien_refiere");
-  if (v === "Médico") return "Médico" + (has("quien_refiere_medico") ? ": " + ans("quien_refiere_medico") : "");
+  // val(): si eligió «Dr. Arturo Martínez» la pregunta del médico está oculta, pero el nombre sí se guardó
+  if (v === "Médico") { const m = String(val("quien_refiere_medico") || "").trim(); return "Médico" + (m ? ": " + m : ""); }
   return ans("quien_refiere");
 }
 function n7(id) {
