@@ -564,6 +564,7 @@ select.field { appearance: auto; background: #fff; }
 .curp-opc{font-weight:400;color:var(--muted)}
 .curp-link{color:inherit;text-decoration:underline}
 .curp-alts .num-nose{margin-top:0}
+.curp-nomx{margin-top:10px}
 .booty-mask .booty-anim-c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .booty-mask.booty-anim-on .capa{visibility:hidden}
 .booty-mask.ratio-480-600{aspect-ratio:480/600}
@@ -5067,7 +5068,7 @@ function isAnswered(q) {
   if (q.withEmail && !EMAIL_RE.test(String(val("correo") || "").trim())) return false;
   if (q.type === "telcc" && state.mode === "seguimiento" && !nombreOk()) return false;
   if (q.type === "telcc" && !pesoTallaOk()) return false;
-  if (q.withCurp && !curpEnPantallaEstados() && !curpOk()) return false;
+  if (q.withCurp && !curpEnPantallaEstados() && !curpPantallaOk()) return false;
   if (q.withFnac && !fnacOk()) return false;
   if (q.withCivil && state.mode !== "seguimiento" && !civilOk()) return false;
   if (q.id === "fnac" && !fnacOk()) return false;
@@ -5311,6 +5312,16 @@ function curpEstadosOk() {
   if (!c) return curpOpcional();
   return curpValido(c);
 }
+/* Seguimiento «Datos del paciente» (Dr. Agus 19/12/2026): la CURP es obligatoria, salvo que marque
+   «No nací en México»; entonces es opcional. Ya no hay «No tengo CURP» ni «No lo sé».
+   La marca vive solo en state.curpNoNacioMx (no se guarda en las respuestas). */
+function curpSegOpcional() { return !!state.curpNoNacioMx; }
+function curpSegOk() {
+  const c = String(val("curp") || "").trim();
+  if (!c || c === "No lo sabe") return curpSegOpcional();
+  return curpValido(c);
+}
+function curpPantallaOk() { return state.mode === "seguimiento" ? curpSegOk() : curpOk(); }
 function curpErrorTxt(c) {
   if (!c) return "";
   if (c.length < 18) return "La CURP tiene 18 caracteres; llevas " + c.length + ".";
@@ -5346,7 +5357,7 @@ function canProceed(q) {
   if (q.type === "email" && val(q.id) !== PND && !EMAIL_RE.test(String(val(q.id) || "").trim())) return false;
   // Teléfono y correo juntos (20/11/2026): el correo es opcional, pero si lo escriben debe ser válido
   if (q.withEmail) { const c = String(val("correo") || "").trim(); if (!EMAIL_RE.test(c)) return false; } // correo obligatorio (Dr. Agus 20/11/2026)
-  if (q.withCurp && !curpEnPantallaEstados() && !curpOk()) return false;
+  if (q.withCurp && !curpEnPantallaEstados() && !curpPantallaOk()) return false;
   if (q.withFnac && !fnacOk()) return false;
   if (q.withCivil && state.mode !== "seguimiento" && !civilOk()) return false;
   if (q.type === "telcc" && state.mode === "seguimiento" && !nombreOk()) return false;
@@ -5962,52 +5973,49 @@ function renderInput(q) {
       box.appendChild(l2); box.appendChild(em); box.appendChild(err);
     }
     if (q.withCurp && !curpEnPantallaEstados()) {
-      box = parte(curpOk);
-      const l3 = el("label", { className:"pair-lbl" }); l3.textContent = "CURP"; l3.htmlFor = "inp-curp";
+      box = parte(curpSegOk);
+      // respuestas viejas de los botones quitados («No lo sabe» / «No tengo CURP») no cuentan como CURP
+      if (val("curp") === "No lo sabe") delete state.answers.curp;
+      if (val("tiene_curp") === "No tengo CURP") delete state.answers.tiene_curp;
+      const l3 = el("label", { className:"pair-lbl" }); l3.htmlFor = "inp-curp";
+      const req3 = el("span", { className:"req" }); req3.textContent = " *";
+      const opc3 = el("span", { className:"curp-opc" }); opc3.textContent = " (opcional)";
+      l3.appendChild(document.createTextNode("CURP")); l3.appendChild(req3); l3.appendChild(opc3);
       cu = el("input", { className:"field", type:"text", id:"inp-curp" });
       cu.maxLength = 18; cu.autocomplete = "off"; cu.autocapitalize = "characters"; cu.spellcheck = false;
+      cu.setAttribute("autocorrect", "off");
       cu.placeholder = "18 caracteres"; cu.style.textTransform = "uppercase";
-      const curpVal = String(val("curp") || "");
-      cu.value = curpVal === "No lo sabe" ? "" : curpVal;
-      nc = el("button", { className:"btn ghost num-nose", type:"button" });
-      nc.textContent = "No tengo CURP";
-      if (val("tiene_curp") === "No tengo CURP") nc.classList.add("selected");
-      const nsCurp = el("button", { className:"btn ghost num-nose", type:"button" });
-      nsCurp.textContent = "No lo sé";
-      if (curpVal === "No lo sabe") nsCurp.classList.add("selected");
-      const curpErr = el("p", { className:"q-hint pair-err" });
+      cu.value = String(val("curp") || "").toUpperCase();
+      const ayuda3 = el("p", { className:"q-hint curp-ayuda" });
+      ayuda3.appendChild(document.createTextNode("Son 18 caracteres. Por ejemplo: GOMC900515HDFRRR08. Si no la tienes a la mano, consúltala en "));
+      const a3 = el("a", { className:"curp-link" }); a3.href = "https://www.gob.mx/curp/"; a3.target = "_blank"; a3.rel = "noopener noreferrer";
+      a3.textContent = "gob.mx/curp"; ayuda3.appendChild(a3); ayuda3.appendChild(document.createTextNode("."));
+      nc = el("button", { className:"btn ghost num-nose curp-nomx", type:"button", id:"btn-curp-nomx" });
+      nc.textContent = "No nací en México";
+      const curpErr = el("p", { className:"q-hint pair-err" }); curpErr.setAttribute("aria-live", "polite");
       const syncCurpErr = () => {
-        const v = String(val("curp") || "");
-        if (!v || v === "No lo sabe" || val("tiene_curp") === "No tengo CURP") curpErr.textContent = "";
-        else if (v.length < 18) curpErr.textContent = "Deben ser 18 caracteres.";
-        else if (!curpValido(v)) curpErr.textContent = "Revisa tu CURP: deben ser 18 caracteres válidos.";
-        else curpErr.textContent = "";
+        const op = curpSegOpcional();
+        req3.hidden = op; opc3.hidden = !op;
+        nc.classList.toggle("selected", op);
+        nc.setAttribute("aria-pressed", op ? "true" : "false");
+        curpErr.textContent = curpErrorTxt(String(val("curp") || "").trim());
       };
       cu.addEventListener("input", () => {
-        const v = cu.value.toUpperCase().slice(0, 18);
-        cu.value = v;
-        nsCurp.classList.remove("selected");
-        if (v) { state.answers.curp = v; state.answers.tiene_curp = "Sí"; nc.classList.remove("selected"); }
+        const v = cu.value.toUpperCase().replace(/[^A-Z0-9Ñ]/g, "").slice(0, 18);
+        if (v !== cu.value) cu.value = v;
+        if (v) { state.answers.curp = v; state.answers.tiene_curp = "Sí"; }
         else { delete state.answers.curp; if (val("tiene_curp") === "Sí") delete state.answers.tiene_curp; }
         syncCurpErr();
         updateNav(q);
       });
       nc.addEventListener("click", () => {
-        cu.value = ""; delete state.answers.curp; state.answers.tiene_curp = "No tengo CURP";
-        nc.classList.add("selected"); nsCurp.classList.remove("selected");
+        state.curpNoNacioMx = !state.curpNoNacioMx;
+        syncCurpErr();
         updateNav(q);
-        if (canProceed(q)) goNext();
-      });
-      nsCurp.addEventListener("click", () => {
-        cu.value = ""; state.answers.curp = "No lo sabe";
-        if (val("tiene_curp") === "No tengo CURP" || val("tiene_curp") === "Sí") delete state.answers.tiene_curp;
-        nsCurp.classList.add("selected"); nc.classList.remove("selected");
-        updateNav(q);
-        if (canProceed(q)) goNext();
       });
       const alts = el("div", { className:"curp-alts" });
-      alts.appendChild(nc); alts.appendChild(nsCurp);
-      box.appendChild(l3); box.appendChild(cu); box.appendChild(alts); box.appendChild(curpErr);
+      alts.appendChild(nc);
+      box.appendChild(l3); box.appendChild(cu); box.appendChild(ayuda3); box.appendChild(alts); box.appendChild(curpErr);
       syncCurpErr();
     }
     if (q.withFnac && !sg) {
@@ -6905,6 +6913,7 @@ function startMode(mode) {
   state.maxQid = null;
   state.answers = {};
   state.refArturo = false;
+  state.curpNoNacioMx = false;
   state.sangreG = null; state.sangreR = null;
   state.others = {};
   state.numQual = {};
